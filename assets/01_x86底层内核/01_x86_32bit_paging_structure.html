@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>32位虚拟地址拆分与页表结构（白底高清版）</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1360px;
+    background: #ffffff;
+    color: #111827;
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .canvas {
+    width: 1360px;
+    padding: 38px 44px 42px 44px;
+    background: #ffffff;
+  }
+  .header {
+    text-align: center;
+    padding-bottom: 18px;
+    margin-bottom: 26px;
+    border-bottom: 2px solid #111827;
+  }
+  .header h1 {
+    font-size: 32px;
+    font-weight: 700;
+    color: #000000;
+    margin-bottom: 6px;
+  }
+  .header .sub {
+    font-size: 16px;
+    color: #4b5563;
+  }
+  .sec-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #000000;
+    margin: 24px 0 14px 0;
+    padding-left: 10px;
+    border-left: 4px solid #1d4ed8;
+  }
+  code {
+    font-family: "Cascadia Mono", "Consolas", monospace;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    color: #0f172a;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 0.93em;
+    font-weight: 600;
+  }
+
+  /* Virtual Address Bit Split */
+  .split-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+  }
+  .panel {
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 18px 20px;
+    background: #ffffff;
+  }
+  .panel-title {
+    font-size: 15.5px;
+    font-weight: 700;
+    margin-bottom: 14px;
+    color: #000000;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    white-space: nowrap;
+  }
+  .tag {
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .tag-green { background: #ecfdf5; color: #065f46; border: 1px solid #6ee7b7; }
+  .tag-blue  { background: #eff6ff; color: #1e40af; border: 1px solid #93c5fd; }
+
+  .bit-bar {
+    display: flex;
+    width: 100%;
+    border: 1.5px solid #1f2937;
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .seg {
+    padding: 11px 6px;
+    text-align: center;
+    border-right: 1.5px solid #1f2937;
+    font-size: 14.5px;
+    line-height: 1.35;
+  }
+  .seg:last-child { border-right: none; }
+  .seg strong { display: block; font-size: 15.5px; color: #000000; }
+  .seg span { font-size: 13px; color: #374151; }
+  .seg-dir  { width: 32%; background: #dbeafe; }
+  .seg-tbl  { width: 32%; background: #e0f2fe; }
+  .seg-off4k{ width: 36%; background: #fef3c7; }
+  .seg-off4m{ width: 68%; background: #dcfce7; }
+
+  .desc-list {
+    list-style: none;
+    font-size: 15px;
+    line-height: 1.65;
+    color: #1f2937;
+  }
+  .desc-list li { margin-top: 5px; }
+
+  /* Hierarchy SVG Diagram */
+  .hier-box {
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 22px 24px;
+    background: #fafafa;
+  }
+  .hier-row {
+    display: grid;
+    grid-template-columns: 185px 44px 330px 44px 330px 44px 255px;
+    align-items: center;
+  }
+  .node {
+    background: #ffffff;
+    border: 1.5px solid #334155;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  }
+  .node-head {
+    padding: 8px 12px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #000000;
+    border-bottom: 1.5px solid #334155;
+    text-align: center;
+  }
+  .nh-slate { background: #e2e8f0; }
+  .nh-blue  { background: #dbeafe; }
+  .nh-cyan  { background: #e0f2fe; }
+  .nh-amber { background: #fef3c7; }
+  .node-body { padding: 10px 12px; font-size: 14px; line-height: 1.55; color: #1f2937; }
+  .slot {
+    padding: 6px 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    margin-bottom: 6px;
+    background: #ffffff;
+    font-size: 13.5px;
+  }
+  .slot:last-child { margin-bottom: 0; }
+  .slot-hl-green { background: #ecfdf5; border-color: #16a34a; }
+  .slot-hl-blue  { background: #eff6ff; border-color: #2563eb; }
+  .slot-hl-amber { background: #fffbeb; border-color: #d97706; }
+  .slot-dim { background: #f8fafc; color: #64748b; text-align: center; }
+
+  .arrow-h { display: flex; justify-content: center; align-items: center; }
+
+  /* Entry Bitfields Table */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+  }
+  th {
+    background: #f1f5f9;
+    color: #000000;
+    font-weight: 700;
+    text-align: left;
+    padding: 10px 14px;
+    border-top: 2px solid #111827;
+    border-bottom: 1.5px solid #111827;
+  }
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #e2e8f0;
+    color: #111827;
+    line-height: 1.55;
+  }
+  tr:last-child td { border-bottom: 2px solid #111827; }
+  .w-type { width: 220px; font-weight: 700; color: #000000; }
+  .w-addr { width: 280px; }
+  .w-flag { width: 270px; }
+  .footnote {
+    margin-top: 16px;
+    font-size: 14px;
+    color: #4b5563;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="header">
+    <h1>x86 32 位分页机制：虚拟地址拆分与两级页表结构</h1>
+    <div class="sub">对照 Intel 手册 Figure 4-4 与 b00.05 工程实现（所有填入硬件表中的地址均为 4096 字节对齐的真实物理地址）</div>
+  </div>
+
+  <!-- Part 1 -->
+  <div class="sec-title">一、同一个 32 位虚拟地址，在不同页大小下的硬件切分方式</div>
+  <div class="split-grid">
+    <div class="panel">
+      <div class="panel-title">
+        <span>模式 A：4MB 大页（仅查一级，PS = 1）</span>
+        <span class="tag tag-green">0 ~ 4MB 内核恒等映射</span>
+      </div>
+      <div class="bit-bar">
+        <div class="seg seg-dir">
+          <strong>Bits 31:22（高 10 位）</strong>
+          <span>一级表下标 0 ~ 1023</span>
+        </div>
+        <div class="seg seg-off4m">
+          <strong>Bits 21:0（低 22 位）</strong>
+          <span>4MB 大页内字节偏移（0 ~ 4,194,303）</span>
+        </div>
+      </div>
+      <ul class="desc-list">
+        <li>• 拆下标：<code>V &gt;&gt; 22</code>，共 1024 格，每格管 4MB（1024 × 4MB = 4GB）。</li>
+        <li>• 硬件读 <code>pg_dir[高10位]</code> 拿到 4MB 物理大区起点，直接拼上低 22 位即得物理地址。</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">
+        <span>模式 B：4KB 小页（查两级，PS = 0）</span>
+        <span class="tag tag-blue">常规内存与 0x80000000</span>
+      </div>
+      <div class="bit-bar">
+        <div class="seg seg-dir">
+          <strong>Bits 31:22（高 10 位）</strong>
+          <span>pg_dir 下标 0~1023</span>
+        </div>
+        <div class="seg seg-tbl">
+          <strong>Bits 21:12（中 10 位）</strong>
+          <span>pg_table 下标 0~1023</span>
+        </div>
+        <div class="seg seg-off4k">
+          <strong>Bits 11:0（低 12 位）</strong>
+          <span>4KB 页内偏移 0~4095</span>
+        </div>
+      </div>
+      <ul class="desc-list">
+        <li>• 拆两级下标：一级 <code>V &gt;&gt; 22</code>，二级 <code>(V &gt;&gt; 12) &amp; 0x3FF</code>。</li>
+        <li>• 一级表每格 4MB 按需挂一张 1024 格二级表，每格精细管 4KB（1024 × 4KB = 4MB）。</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Part 2 -->
+  <div class="sec-title">二、页表层级与尺寸关系（纸张自身均占 4KB，管辖地盘逐级细化）</div>
+  <div class="hier-box">
+    <div class="hier-row">
+      <!-- CR3 -->
+      <div class="node">
+        <div class="node-head nh-slate">CPU 寄存器 CR3</div>
+        <div class="node-body">
+          <div class="slot">存一级表物理首地址<br><code>pg_dir</code>（4KB 对齐）</div>
+          <div style="font-size:13px;color:#475569;margin-top:6px;">
+            配合 <code>CR4.PSE=1</code>（允许 4MB 页）与 <code>CR0.PG=1</code>（分页总电闸）生效
+          </div>
+        </div>
+      </div>
+
+      <div class="arrow-h">
+        <svg width="36" height="24"><path d="M2 12h28M23 6l8 6-8 6" stroke="#1f2937" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+
+      <!-- pg_dir -->
+      <div class="node">
+        <div class="node-head nh-blue">一级页目录表 pg_dir[1024]<br><span style="font-weight:400;font-size:12.5px;">自身 4KB · 管辖全部 4GB（每格 4MB）</span></div>
+        <div class="node-body">
+          <div class="slot slot-hl-green"><strong>[0]</strong> 管 0 ~ 4MB（<strong>PS=1</strong>，直达物理 0）</div>
+          <div class="slot slot-dim">[1] ~ [511] 未映射（P = 0）</div>
+          <div class="slot slot-hl-blue"><strong>[512]</strong> 管 2048 ~ 2052MB（<strong>PS=0</strong>，指向二级表）</div>
+          <div class="slot slot-dim">[513] ~ [1023] 未映射（P = 0）</div>
+        </div>
+      </div>
+
+      <div class="arrow-h">
+        <svg width="36" height="24"><path d="M2 12h28M23 6l8 6-8 6" stroke="#2563eb" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+
+      <!-- pg_table -->
+      <div class="node">
+        <div class="node-head nh-cyan">二级页表 pg_table[1024]<br><span style="font-weight:400;font-size:12.5px;">自身 4KB · 细分 1 个 4MB（每格 4KB）</span></div>
+        <div class="node-body">
+          <div class="slot slot-hl-amber"><strong>[0]</strong> 管 0x80000000 ~ 0x80000FFF<br>存 4KB 物理页首地址（<code>map_phy_buffer</code>）</div>
+          <div class="slot slot-dim">[1] 管 +4KB ~ +8KB（P = 0）</div>
+          <div class="slot slot-dim">...</div>
+          <div class="slot slot-dim">[1023] 管 +4092KB ~ +4096KB（P = 0）</div>
+        </div>
+      </div>
+
+      <div class="arrow-h">
+        <svg width="36" height="24"><path d="M2 12h28M23 6l8 6-8 6" stroke="#d97706" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+
+      <!-- Physical 4KB -->
+      <div class="node">
+        <div class="node-head nh-amber">真实 4KB 物理页<br><span style="font-weight:400;font-size:12.5px;">map_phy_buffer[4096]</span></div>
+        <div class="node-body">
+          <div class="slot slot-hl-amber">字节 <code>[0]</code> = <code>0x36</code></div>
+          <div class="slot slot-dim">字节 [1] ~ [4095] = 0x00</div>
+          <div style="font-size:13px;color:#475569;margin-top:6px;">
+            虚拟地址低 12 位直接选中这 4096 个字节中的具体 1 字节
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Part 3 -->
+  <div class="sec-title">三、表项 32 位格式速查（对应代码中的宏与 4096 对齐原因）</div>
+  <table>
+    <thead>
+      <tr>
+        <th class="w-type">表项类型（Figure 4-4）</th>
+        <th class="w-addr">地址位字段（仅存真实物理地址）</th>
+        <th class="w-flag">关键开关位（低 12 位腾出放开关）</th>
+        <th>C 代码填法示例</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="w-type">PDE：4MB 大页（表第 2 行）</td>
+        <td><code>Bits 31:22</code>（4MB 大区物理起点）<br><span style="font-size:13px;color:#64748b;">Bits 21:12 在 32 位常规模式填 0</span></td>
+        <td><strong>Bit 7 (PS)=1</strong>，Bit 2 (U/S)，Bit 1 (R/W)，Bit 0 (P)=1</td>
+        <td><code>(0) | PDE_P | PDE_W | PDE_U | PDE_PS</code></td>
+      </tr>
+      <tr>
+        <td class="w-type">PDE：指向二级表（表第 3 行）</td>
+        <td><code>Bits 31:12</code>（二级表物理首地址高 20 位）</td>
+        <td><strong>Bit 7 (PS)=0</strong>，Bit 2 (U/S)，Bit 1 (R/W)，Bit 0 (P)=1</td>
+        <td><code>(uint32_t)pg_table | PDE_P | PDE_W | PDE_U</code></td>
+      </tr>
+      <tr>
+        <td class="w-type">PTE：4KB 物理页（表第 5 行）</td>
+        <td><code>Bits 31:12</code>（4KB 物理页首地址高 20 位）</td>
+        <td>Bit 2 (U/S)，Bit 1 (R/W)，Bit 0 (P)=1</td>
+        <td><code>(uint32_t)map_phy_buffer | PDE_P | PDE_W | PDE_U</code></td>
+      </tr>
+      <tr>
+        <td class="w-type">空项 / 未映射（表第 4、6 行）</td>
+        <td>全部忽略（Ignored）</td>
+        <td><strong>Bit 0 (P)=0</strong>（访问触发缺页异常）</td>
+        <td>数组未赋值项默认填 <code>0</code></td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="footnote">
+    <strong>为什么三个数组必须加 <code>__attribute__((aligned(4096)))</code>？</strong>
+    因为 4096 = <code>0x1000</code>，按 4096 对齐后地址的二进制低 12 位（十六进制末 3 位）恒为 <code>000</code>；与低位开关做按位或 <code>|</code> 拼接时不会破坏原始物理地址，硬件把低 12 位清零即可无损还原真实基址。
+  </div>
+</div>
+</body>
+</html>

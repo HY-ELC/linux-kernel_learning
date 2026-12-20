@@ -1,0 +1,21 @@
+# 隐私与内部工作目录（不推到公开 GitHub 仓库）
+inbox/
+bots/
+references/
+
+# Astro 构建与依赖产物
+site/node_modules/
+site/dist/
+site/.astro/
+
+# 由 tools/sync_site.py 自动镜像生成的内容（源文件统一以 posts/ 和 assets/ 为准）
+site/src/content/blog/
+site/public/assets/
+
+# 缓存与临时文件
+.npm-cache/
+__pycache__/
+*.pyc
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>Orca 任务分流与回退</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1400px; background: #fff; color: #111827; }
+    body { font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif; }
+    main { padding: 48px 48px 36px; }
+    h1 { margin-bottom: 34px; color: #000; text-align: center; font-size: 54px; }
+    svg { display: block; }
+    .flow { fill: none; stroke: #4b5563; stroke-width: 4; stroke-linejoin: round; }
+    .fallback { fill: none; stroke: #315886; stroke-width: 5; stroke-dasharray: 11 8; stroke-linejoin: round; }
+    .box { stroke-width: 3; }
+    .label { fill: #111827; text-anchor: middle; font-size: 44px; font-weight: 700; }
+    .detail { fill: #111827; text-anchor: middle; font-size: 38px; }
+    .condition { font-size: 36px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Orca 任务分流与回退</h1>
+    <svg width="1304" height="634" viewBox="0 0 1304 634"
+         role="img" aria-labelledby="diagram-title diagram-description"
+         xmlns="http://www.w3.org/2000/svg">
+      <title id="diagram-title">Orca 任务分流与回退</title>
+      <desc id="diagram-description">Orca 按任务分流给华为码道 MCP、Antigravity Gemini 或 Gemini 网页版。码道遇到积分不足或 429 时暂停调用并返回回退提示，由 Antigravity 承接。结果汇入审阅与交付。</desc>
+
+      <defs>
+        <marker id="arrow" refX="15" refY="8" markerWidth="16" markerHeight="16"
+                markerUnits="userSpaceOnUse" orient="auto">
+          <path d="M0 0 L16 8 L0 16 Z" fill="#4b5563"/>
+        </marker>
+        <marker id="fallback-arrow" refX="15" refY="8" markerWidth="16" markerHeight="16"
+                markerUnits="userSpaceOnUse" orient="auto">
+          <path d="M0 0 L16 8 L0 16 Z" fill="#315886"/>
+        </marker>
+      </defs>
+
+      <g class="flow">
+        <path d="M652 100 V263" marker-end="url(#arrow)"/>
+        <path d="M652 146 H210 V263" marker-end="url(#arrow)"/>
+        <path d="M652 146 H1094 V263" marker-end="url(#arrow)"/>
+        <path d="M210 426 V488 H1094 V426"/>
+        <path d="M652 426 V544" marker-end="url(#arrow)"/>
+      </g>
+      <path class="fallback" d="M330 270 V213 H530 V263" marker-end="url(#fallback-arrow)"/>
+      <text class="detail condition" x="430" y="198">积分不足／429</text>
+
+      <rect class="box" x="478" y="8" width="348" height="92" rx="16" fill="#fff" stroke="#4b5563"/>
+      <text class="label" x="652" y="69">接收任务</text>
+
+      <rect class="box" x="14" y="270" width="392" height="156" rx="16" fill="#f3f8f5" stroke="#376651"/>
+      <text class="label" x="210" y="335">华为码道 MCP</text>
+      <text class="detail" x="210" y="391">文本整理</text>
+
+      <rect class="box" x="456" y="270" width="392" height="156" rx="16" fill="#f2f6fb" stroke="#315886"/>
+      <text class="label" x="652" y="335">Antigravity</text>
+      <text class="detail" x="652" y="391">核心撰稿与回退</text>
+
+      <rect class="box" x="898" y="270" width="392" height="156" rx="16" fill="#faf6ee" stroke="#85602f"/>
+      <text class="label" x="1094" y="335">Gemini 网页版</text>
+      <text class="detail" x="1094" y="391">含图 PDF 与封面</text>
+
+      <rect class="box" x="478" y="550" width="348" height="76" rx="16" fill="#fff" stroke="#4b5563"/>
+      <text class="label" x="652" y="604">审核与交付</text>
+    </svg>
+  </main>
+</body>
+</html>

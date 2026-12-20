@@ -1,0 +1,17 @@
+{
+  "name": "embedded-linux-tech-blog",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "sync": "node scripts/run-sync.mjs",
+    "lint": "node scripts/run-lint.mjs",
+    "dev": "npm run sync && astro dev",
+    "build": "npm run sync && astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/rss": "^4.0.12",
+    "astro": "^5.7.12"
+  }
+}

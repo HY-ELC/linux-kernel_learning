@@ -1,0 +1,98 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export async function getStaticPaths() {
+  const posts = (await getCollection('blog')).sort((a, b) =>
+    b.data.pubDate.localeCompare(a.data.pubDate) || a.id.localeCompare(b.id)
+  );
+  return posts.map((post, idx) => ({
+    params: { slug: post.id },
+    props: {
+      post,
+      prevPost: idx < posts.length - 1 ? posts[idx + 1] : null,
+      nextPost: idx > 0 ? posts[idx - 1] : null,
+    },
+  }));
+}
+
+const { post, prevPost, nextPost } = Astro.props;
+const { Content, headings } = await render(post);
+const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const withBase = (p: string) => `${base}${p.startsWith('/') ? p : `/${p}`}`;
+---
+
+<BaseLayout title={`${post.data.title} | 嵌入式 Linux & 端侧 AI 笔记`} description={post.data.description}>
+  <article>
+    <header class="article-header">
+      <div class="post-meta">
+        <span class="badge">{post.data.category}</span>
+        <span>记录时间：{post.data.pubDate}</span>
+        <span>约 {post.data.wordCount} 字</span>
+        <span>预计 {post.data.readMinutes} 分钟</span>
+      </div>
+      <h1>{post.data.title}</h1>
+      {(post.data.env || post.data.project) && (
+        <div class="article-env">
+          {post.data.env && <div><strong>实验环境：</strong>{post.data.env}</div>}
+          {post.data.project && <div><strong>对应工程：</strong>{post.data.project}</div>}
+        </div>
+      )}
+    </header>
+
+    {tocHeadings.length > 1 && (
+      <details class="toc-box" open>
+        <summary>文章目录</summary>
+        <ul class="toc-list">
+          {tocHeadings.map((h) => (
+            <li class={`depth-${h.depth}`}>
+              <a href={`#${h.slug}`}>{h.text}</a>
+            </li>
+          ))}
+        </ul>
+      </details>
+    )}
+
+    <div class="prose">
+      <Content />
+    </div>
+  </article>
+
+  <nav class="article-nav" aria-label="文章翻页">
+    <div>
+      {prevPost ? (
+        <a href={withBase(`/posts/${prevPost.id}/`)}>← 上一篇：{prevPost.data.title}</a>
+      ) : (
+        <a href={withBase('/')}>← 返回文章列表</a>
+      )}
+    </div>
+    <div>
+      {nextPost && (
+        <a href={withBase(`/posts/${nextPost.id}/`)}>下一篇：{nextPost.data.title} →</a>
+      )}
+    </div>
+  </nav>
+
+  <script>
+    document.querySelectorAll('.prose pre').forEach((pre) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'copy-btn';
+      btn.textContent = '复制';
+      btn.addEventListener('click', async () => {
+        const code = pre.querySelector('code')?.textContent || '';
+        try {
+          await navigator.clipboard.writeText(code);
+          btn.textContent = '已复制';
+          setTimeout(() => (btn.textContent = '复制'), 1500);
+        } catch {
+          btn.textContent = '复制失败';
+          setTimeout(() => (btn.textContent = '复制'), 1500);
+        }
+      });
+      pre.appendChild(btn);
+    });
+  </script>
+</BaseLayout>

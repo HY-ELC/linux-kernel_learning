@@ -1,0 +1,86 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const posts = (await getCollection('blog')).sort((a, b) =>
+  b.data.pubDate.localeCompare(a.data.pubDate) || a.id.localeCompare(b.id)
+);
+
+const categoryMap = new Map<string, { name: string; order: string; count: number }>();
+for (const post of posts) {
+  const key = post.data.category;
+  const existing = categoryMap.get(key);
+  if (existing) {
+    existing.count += 1;
+  } else {
+    categoryMap.set(key, {
+      name: key,
+      order: post.data.categoryOrder,
+      count: 1,
+    });
+  }
+}
+const categories = Array.from(categoryMap.values()).sort((a, b) =>
+  a.order.localeCompare(b.order)
+);
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const withBase = (p: string) => `${base}${p.startsWith('/') ? p : `/${p}`}`;
+---
+
+<BaseLayout title="嵌入式 Linux & 端侧 AI 工程笔记">
+  <section class="hero">
+    <h1>嵌入式 Linux & 端侧 AI 工程笔记</h1>
+    <p>记录 x86 底层内核、现代 C++、Linux 驱动、RK3588 端侧部署与 AI 工程工具链的一手实操与踩坑复盘。</p>
+  </section>
+
+  {categories.length > 0 && (
+    <div class="filter-bar" role="tablist" aria-label="按专栏筛选">
+      <button class="filter-btn active" data-category="ALL" type="button">
+        全部 ({posts.length})
+      </button>
+      {categories.map((cat) => (
+        <button class="filter-btn" data-category={cat.name} type="button">
+          {cat.name} ({cat.count})
+        </button>
+      ))}
+    </div>
+  )}
+
+  <ul class="post-list" id="post-list">
+    {posts.map((post) => (
+      <li class="post-card" data-category={post.data.category}>
+        <div class="post-meta">
+          <span class="badge">{post.data.category}</span>
+          <span>{post.data.pubDate}</span>
+          <span>约 {post.data.wordCount} 字</span>
+          <span>预计 {post.data.readMinutes} 分钟</span>
+        </div>
+        <h2 class="post-title">
+          <a href={withBase(`/posts/${post.id}/`)}>{post.data.title}</a>
+        </h2>
+        <p class="post-desc">{post.data.description}</p>
+      </li>
+    ))}
+  </ul>
+
+  <script>
+    const buttons = document.querySelectorAll('.filter-btn');
+    const cards = document.querySelectorAll('.post-card');
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const selected = btn.getAttribute('data-category');
+        buttons.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        cards.forEach((card) => {
+          const cat = card.getAttribute('data-category');
+          if (selected === 'ALL' || cat === selected) {
+            card.classList.remove('hidden');
+          } else {
+            card.classList.add('hidden');
+          }
+        });
+      });
+    });
+  </script>
+</BaseLayout>

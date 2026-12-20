@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>Orca 底部额度状态栏数据流</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1400px; background: #fff; color: #111827; }
+    body { font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif; }
+    main { padding: 48px 44px 36px; }
+    h1 { margin-bottom: 36px; color: #000; text-align: center; font-size: 46px; font-weight: 700; }
+    svg { display: block; }
+    .flow { fill: none; stroke: #4b5563; stroke-width: 3.5; stroke-linejoin: round; }
+    .box { stroke-width: 3; }
+    .label { fill: #111827; text-anchor: middle; font-size: 25px; font-weight: 700; }
+    .label-code { fill: #111827; text-anchor: middle; font-size: 24px; font-weight: 700; }
+    .detail { fill: #111827; text-anchor: middle; font-size: 20px; }
+    .detail-status { fill: #111827; text-anchor: middle; font-size: 19.5px; font-weight: 600; }
+    .note { fill: #374151; text-anchor: middle; font-size: 19px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Orca 底部额度状态栏数据流</h1>
+    <svg width="1312" height="444" viewBox="0 0 1312 444"
+         role="img" aria-labelledby="diagram-title diagram-description"
+         xmlns="http://www.w3.org/2000/svg">
+      <title id="diagram-title">Orca 底部额度状态栏数据流</title>
+      <desc id="diagram-description">码道用量页与定时任务经 orca eval 解析余额，gemini_web_guard 记录今日防封次数，共同写入本地共享状态 runtime_state.json；底部状态栏插件每 60s 轮询或点击 30s 防抖读取并展示实时额度。</desc>
+
+      <defs>
+        <marker id="arrow" refX="14" refY="7.5" markerWidth="15" markerHeight="15"
+                markerUnits="userSpaceOnUse" orient="auto">
+          <path d="M0 0 L15 7.5 L0 15 Z" fill="#4b5563"/>
+        </marker>
+      </defs>
+
+      <!-- 纯白背景 -->
+      <rect x="0" y="0" width="1312" height="444" fill="#ffffff"/>
+
+      <!-- 水平单向连接箭头 -->
+      <g class="flow">
+        <!-- 左上 & 左下 汇入 中间 -->
+        <path d="M318 106 H352 V338 H318"/>
+        <path d="M352 222 H387" marker-end="url(#arrow)"/>
+        <!-- 中间 指向 右侧 -->
+        <path d="M670 222 H907" marker-end="url(#arrow)"/>
+      </g>
+
+      <!-- 中→右 箭头上方短标注 -->
+      <text class="note" x="789" y="200">每 60s / 点击 30s 防抖</text>
+
+      <!-- 1. 左上（浅绿）：码道用量页 / 定时任务 -->
+      <rect class="box" x="8" y="30" width="310" height="152" rx="16" fill="#f3f8f5" stroke="#376651"/>
+      <text class="label" x="163" y="96">码道用量页 / 定时任务</text>
+      <text class="detail" x="163" y="142">orca eval 解析余额</text>
+
+      <!-- 2. 左下（浅琥珀）：gemini_web_guard -->
+      <rect class="box" x="8" y="262" width="310" height="152" rx="16" fill="#faf6ee" stroke="#85602f"/>
+      <text class="label-code" x="163" y="328">gemini_web_guard</text>
+      <text class="detail" x="163" y="374">今日防封次数 (0/4)</text>
+
+      <!-- 3. 中间（白底灰框）：runtime_state.json -->
+      <rect class="box" x="392" y="146" width="278" height="152" rx="16" fill="#fff" stroke="#4b5563"/>
+      <text class="label-code" x="531" y="212">runtime_state.json</text>
+      <text class="detail" x="531" y="258">本地共享状态</text>
+
+      <!-- 4. 右侧（浅蓝）：底部状态栏插件 -->
+      <rect class="box" x="912" y="146" width="392" height="152" rx="16" fill="#f2f6fb" stroke="#315886"/>
+      <text class="label" x="1108" y="212">底部状态栏插件</text>
+      <text class="detail-status" x="1108" y="258">码道: 9099.32分 | 网页Gemini: 0/4</text>
+    </svg>
+  </main>
+</body>
+</html>

@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>b00.05 实测内存分布与双路线地址翻译演练（白底高清版）</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1360px;
+    background: #ffffff;
+    color: #111827;
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .canvas {
+    width: 1360px;
+    padding: 38px 44px 42px 44px;
+    background: #ffffff;
+  }
+  .header {
+    text-align: center;
+    padding-bottom: 18px;
+    margin-bottom: 24px;
+    border-bottom: 2px solid #111827;
+  }
+  .header h1 {
+    font-size: 32px;
+    font-weight: 700;
+    color: #000000;
+    margin-bottom: 6px;
+  }
+  .header .sub {
+    font-size: 16px;
+    color: #4b5563;
+  }
+  .sec-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #000000;
+    margin: 24px 0 14px 0;
+    padding-left: 10px;
+    border-left: 4px solid #1d4ed8;
+  }
+  code {
+    font-family: "Cascadia Mono", "Consolas", monospace;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    color: #0f172a;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 0.93em;
+    font-weight: 600;
+  }
+
+  /* Real ELF Memory Layout Bar */
+  .mem-bar {
+    display: flex;
+    width: 100%;
+    border: 1.5px solid #1f2937;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #ffffff;
+  }
+  .mcell {
+    padding: 10px 8px;
+    border-right: 1.5px solid #1f2937;
+    text-align: center;
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+  .mcell:last-child { border-right: none; }
+  .mcell strong { display: block; font-size: 14.5px; color: #000000; }
+  .mcell .addr { font-family: "Cascadia Mono", "Consolas", monospace; font-size: 12.5px; color: #334155; }
+  .mc-stack { width: 12%; background: #f8fafc; }
+  .mc-text  { width: 17%; background: #dcfce7; }
+  .mc-buf   { width: 17%; background: #fef3c7; }
+  .mc-pgt   { width: 18%; background: #e0f2fe; }
+  .mc-pgd   { width: 18%; background: #dbeafe; }
+  .mc-gdt   { width: 18%; background: #f3e8ff; }
+
+  /* Two Routes */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  .route {
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 18px 20px 20px 20px;
+    background: #fafafa;
+  }
+  .route-a { border-color: #16a34a; }
+  .route-b { border-color: #2563eb; }
+  .r-title {
+    font-size: 18px;
+    font-weight: 700;
+    text-align: center;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1.5px solid #e2e8f0;
+  }
+  .route-a .r-title { color: #166534; }
+  .route-b .r-title { color: #1e40af; }
+
+  .step {
+    background: #ffffff;
+    border: 1.5px solid #94a3b8;
+    border-radius: 8px;
+    padding: 11px 15px;
+    font-size: 15px;
+    line-height: 1.58;
+    color: #111827;
+  }
+  .step-main { font-weight: 700; color: #000000; text-align: center; }
+  .step-sub  { font-size: 14px; color: #374151; margin-top: 5px; }
+  .step-ok-green {
+    background: #ecfdf5;
+    border-color: #16a34a;
+    color: #065f46;
+    font-weight: 700;
+    text-align: center;
+    font-size: 15.5px;
+  }
+  .step-ok-amber {
+    background: #fffbeb;
+    border-color: #d97706;
+    color: #92400e;
+    font-weight: 700;
+    text-align: center;
+    font-size: 15.5px;
+  }
+  .arrow-v {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 24px;
+  }
+
+  /* Compact Table */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+  }
+  th {
+    background: #f1f5f9;
+    color: #000000;
+    font-weight: 700;
+    text-align: left;
+    padding: 10px 14px;
+    border-top: 2px solid #111827;
+    border-bottom: 1.5px solid #111827;
+  }
+  td {
+    padding: 9px 14px;
+    border-bottom: 1px solid #e2e8f0;
+    color: #111827;
+    line-height: 1.55;
+  }
+  tr:last-child td { border-bottom: 2px solid #111827; }
+  .k { width: 230px; font-family: "Cascadia Mono", "Consolas", monospace; font-weight: 700; color: #0f172a; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="header">
+    <h1>b00.05 实测链接地址分布与双路线硬件查表演练</h1>
+    <div class="sub">所有物理地址均取自本机 <code>nm -n os.elf</code> 真实编译结果（QEMU 物理内存 128MB，<code>int $0x13</code> 加载区间 0x7E00 ~ 0xFE00）</div>
+  </div>
+
+  <!-- Real Memory Layout -->
+  <div class="sec-title">一、本机实测物理内存分布（均位于 0 ~ 4MB 低地址区内）</div>
+  <div class="mem-bar">
+    <div class="mcell mc-stack">
+      <strong>栈区 (向下长)</strong>
+      <div class="addr">&lt; 0x7C00</div>
+      <div>ESP 初始 0x7C00</div>
+    </div>
+    <div class="mcell mc-text">
+      <strong>.text 代码段</strong>
+      <div class="addr">0x7C00 ~ 0x7E5F</div>
+      <div>_start / _start_32 / os_init</div>
+    </div>
+    <div class="mcell mc-buf">
+      <strong>map_phy_buffer</strong>
+      <div class="addr">0x0000A000 (4KB)</div>
+      <div>第 [0] 字节 = 0x36</div>
+    </div>
+    <div class="mcell mc-pgt">
+      <strong>pg_table[1024]</strong>
+      <div class="addr">0x0000B000 (4KB)</div>
+      <div>二级页表</div>
+    </div>
+    <div class="mcell mc-pgd">
+      <strong>pg_dir[1024]</strong>
+      <div class="addr">0x0000C000 (4KB)</div>
+      <div>一级页目录表 (进 CR3)</div>
+    </div>
+    <div class="mcell mc-gdt">
+      <strong>gdt_table[256]</strong>
+      <div class="addr">0x0000D000 (2KB)</div>
+      <div>位于 0xFE00 之内</div>
+    </div>
+  </div>
+
+  <!-- Dual Routes -->
+  <div class="sec-title">二、合上 CR0.PG 分页总电闸后，两条路线的真实查表过程</div>
+  <div class="grid-2">
+    <div class="route route-a">
+      <div class="r-title">路线 A：4MB 一级直达（内核恒等映射，防止半路合闸跑飞）</div>
+
+      <div class="step">
+        <div class="step-main">1. 执行 <code>mov %eax, %cr0</code> 后，CPU 取下一条指令 <code>jmp .</code></div>
+        <div class="step-sub">• 此时 <code>EIP = 0x00007E34</code>，分页已开启，硬件将其当虚拟地址处理</div>
+      </div>
+      <div class="arrow-v"><svg width="20" height="20"><path d="M10 2v14M5 11l5 6 5-6" stroke="#16a34a" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+
+      <div class="step">
+        <div class="step-main">2. 拆出高 10 位下标 = <code>0</code>，低 22 位偏移 = <code>0x007E34</code></div>
+      </div>
+      <div class="arrow-v"><svg width="20" height="20"><path d="M10 2v14M5 11l5 6 5-6" stroke="#16a34a" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+
+      <div class="step">
+        <div class="step-main">3. 经 <code>CR3 = 0x0000C000</code> 查一级表 <code>pg_dir[0] = 0x00000087</code></div>
+        <div class="step-sub">• 高 10 位 = <code>0</code>（对应物理大区起点 <code>0x00000000</code>）</div>
+        <div class="step-sub">• <strong>第 7 位 PS = 1</strong>（走 4MB 一级直达，不查二级表）| U/W/P = 1,1,1</div>
+      </div>
+      <div class="arrow-v"><svg width="20" height="20"><path d="M10 2v14M5 11l5 6 5-6" stroke="#16a34a" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+
+      <div class="step">
+        <div class="step-main">4. 拼装：物理起点 <code>0x00000000</code> + 低 22 位偏移 <code>0x007E34</code></div>
+      </div>
+      <div class="arrow-v"><svg width="20" height="20"><path d="M10 2v14M5 11l5 6 5-6" stroke="#16a34a" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+
+      <div class="step step-ok-green">
+        结果：物理地址 = 0x00007E34（与虚拟地址相等，内核平滑过渡继续运行）
+      </div>
+    </div>
+
+    <div class="route route-b">
+      <div class="r-title">路线 B：4KB 二级映射（跨区验证 0x80000000 → 0x0000A000）</div>
+
+      <div class="step">
+        <div class="step-main">1. 调试器读取 2GB 处的测试虚拟地址 <code>V = 0x80000000</code></div>
+        <div class="step-sub">• 拆 3 段：高 10 位 = <code>512</code> | 中 10 位 = <code>0</code> | 低 12 位 = <code>0x000</code></div>
+      </div>
+      <div class="arrow-v"><svg width="20" height="20"><path d="M10 2v14M5 11l5 6 5-6" stroke="#2563eb" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+
+      <div class="step">
+        <div class="step-main">2. 经 <code>CR3 = 0x0000C000</code> 查一级表 <code>pg_dir[512] = 0x0000B007</code></div>
+        <div class="step-sub">• 高 20 位 = <code>0x0000B</code>（补 12 个 0 → 二级表物理地址 <code>0x0000B000</code>）</div>
+        <div class="step-sub">• <strong>第 7 位 PS = 0</strong>（未加 <code>PDE_PS</code>，硬件继续查二级表）</div>
+      </div>
+      <div class="arrow-v"><svg width="20" height="20"><path d="M10 2v14M5 11l5 6 5-6" stroke="#2563eb" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+
+      <div class="step">
+        <div class="step-main">3. 查二级表 <code>pg_table[0] = 0x0000A007</code></div>
+        <div class="step-sub">• 高 20 位 = <code>0x0000A</code>（补 12 个 0 → <code>map_phy_buffer</code> 物理大门口 <code>0x0000A000</code>）</div>
+      </div>
+      <div class="arrow-v"><svg width="20" height="20"><path d="M10 2v14M5 11l5 6 5-6" stroke="#d97706" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+
+      <div class="step">
+        <div class="step-main">4. 拼装：物理大门口 <code>0x0000A000</code> + 低 12 位偏移 <code>0x000</code></div>
+      </div>
+      <div class="arrow-v"><svg width="20" height="20"><path d="M10 2v14M5 11l5 6 5-6" stroke="#d97706" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+
+      <div class="step step-ok-amber">
+        结果：物理地址 = 0x0000A000 → 精准读出 map_phy_buffer[0] = 0x36！
+      </div>
+    </div>
+  </div>
+
+  <!-- Compact Calculation Verification Table -->
+  <div class="sec-title">三、关键数值算式对照（与 GDB 实测值一一对应）</div>
+  <table>
+    <thead>
+      <tr>
+        <th>表项 / 数值</th>
+        <th>代码算式与二进制由来</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="k">pg_dir[0] = 0x00000087</td>
+        <td><code>(0) | (1&lt;&lt;0) | (1&lt;&lt;1) | (1&lt;&lt;2) | (1&lt;&lt;7) = 0x00 | 0x01 | 0x02 | 0x04 | 0x80 = 0x00000087</code></td>
+      </tr>
+      <tr>
+        <td class="k">pg_dir[512] = 0x0000B007</td>
+        <td>下标 <code>0x80000000 &gt;&gt; 22 = 512</code>；值 <code>0x0000B000 | 0x007 = 0x0000B007</code>（倒数第 2 位是 0，代表 PS=0）</td>
+      </tr>
+      <tr>
+        <td class="k">pg_table[0] = 0x0000A007</td>
+        <td>下标 <code>(0x80000000 &gt;&gt; 12) &amp; 0x3FF = 0</code>；值 <code>0x0000A000 | 0x007 = 0x0000A007</code></td>
+      </tr>
+      <tr>
+        <td class="k">开启顺序 4 步</td>
+        <td>① <code>call os_init</code> 填表 → ② <code>mov $pg_dir, %eax; mov %eax, %cr3</code> → ③ <code>CR4 |= (1&lt;&lt;4)</code> 开 4MB 支持 → ④ <code>CR0 |= (1&lt;&lt;31)</code> 合闸</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+</body>
+</html>

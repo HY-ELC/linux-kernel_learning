@@ -1,0 +1,81 @@
+name: Blog Lint, Build & Deploy
+
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  lint-and-build:
+    name: 去AI味质检与静态站点构建
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: site/package-lock.json
+
+      - name: 去 AI 味与图文完整性硬检查
+        run: python3 tools/lint_blog.py
+
+      - name: 自动计算 GitHub Pages 访问地址与子路径
+        id: pages_env
+        shell: bash
+        run: |
+          OWNER_LOWER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          REPO_NAME="${{ github.event.repository.name }}"
+          REPO_LOWER="$(echo "$REPO_NAME" | tr '[:upper:]' '[:lower:]')"
+          echo "SITE_URL=https://${OWNER_LOWER}.github.io" >> "$GITHUB_ENV"
+          if [ "$REPO_LOWER" = "${OWNER_LOWER}.github.io" ]; then
+            echo "SITE_BASE=/" >> "$GITHUB_ENV"
+          else
+            echo "SITE_BASE=/${REPO_NAME}/" >> "$GITHUB_ENV"
+          fi
+
+      - name: 安装站点依赖
+        working-directory: site
+        run: npm ci
+
+      - name: 同步 posts 与 assets 并构建 Astro 站点
+        working-directory: site
+        run: npm run build
+
+      - name: 上传 GitHub Pages 产物
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/dist
+
+  deploy-pages:
+    name: 部署到 GitHub Pages
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    needs: lint-and-build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
