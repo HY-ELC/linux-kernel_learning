@@ -1,47 +1,61 @@
-# 个人嵌入式 Linux & 端侧 AI 技术博客仓库（轻量版）
+# 嵌入式 Linux、操作系统内核与端侧 AI 实战笔记
 
-> 统一存放于 E 盘 `E:\嵌入式Linux学习\blog\`（严禁向 C 盘存放博客数据）  
-> 核心定位：**简洁、逻辑清晰、内容明了、去 AI 味、纯白底极简配图（文字与图片均拒绝冗杂）**。
+记录学习与工程实践中的一手笔记、底层原理拆解、极简白底架构图与真实踩坑复盘。
 
-## 目录结构
+- **在线博客网页阅读**：[https://hy-elc.github.io/linux-kernel_learning/](https://hy-elc.github.io/linux-kernel_learning/)
+- **RSS 订阅**：[https://hy-elc.github.io/linux-kernel_learning/rss.xml](https://hy-elc.github.io/linux-kernel_learning/rss.xml)
+- **阅读方式**：下方文章均支持 **GitHub 仓库内直接带图阅读** 或点击右侧链接跳转 **独立网页版**。
+
+---
+
+## 最新文章
+
+| 日期 | 专栏 | 文章标题（GitHub 直读） | 网页版 |
+| :--- | :--- | :--- | :--- |
+| 2026-12-20 | AI工程与工具链 | [华为码道等闲置 AI 额度接入 Orca：自动切换与防封实战](posts/06_AI%E5%B7%A5%E7%A8%8B%E4%B8%8E%E5%B7%A5%E5%85%B7%E9%93%BE/01_%E5%8D%8E%E4%B8%BA%E7%A0%81%E9%81%93%E7%AD%89%E9%97%B2%E7%BD%AEAI%E9%A2%9D%E5%BA%A6%E6%8E%A5%E5%85%A5Orca%E5%AE%9E%E6%88%98%E4%B8%8E%E9%98%B2%E5%B0%81%E6%8C%87%E5%8D%97.md) | [网页阅读](https://hy-elc.github.io/linux-kernel_learning/posts/06-01/) |
+| 2026-12-19 | x86底层内核 | [从零实现 x86 32 位分页机制：原理梳理与踩坑记录](posts/01_x86%E5%BA%95%E5%B1%82%E5%86%85%E6%A0%B8/01_x86_32%E4%BD%8D%E5%88%86%E9%A1%B5%E6%9C%BA%E5%88%B6%E5%AE%9E%E7%8E%B0%E4%B8%8E%E8%B8%A9%E5%9D%91%E8%AE%B0%E5%BD%95.md) | [网页阅读](https://hy-elc.github.io/linux-kernel_learning/posts/01-01/) |
+
+---
+
+## 专栏目录
+
+### 01. x86底层内核
+
+- [从零实现 x86 32 位分页机制：原理梳理与踩坑记录](posts/01_x86%E5%BA%95%E5%B1%82%E5%86%85%E6%A0%B8/01_x86_32%E4%BD%8D%E5%88%86%E9%A1%B5%E6%9C%BA%E5%88%B6%E5%AE%9E%E7%8E%B0%E4%B8%8E%E8%B8%A9%E5%9D%91%E8%AE%B0%E5%BD%95.md)（2026-12-19 · [网页版](https://hy-elc.github.io/linux-kernel_learning/posts/01-01/)）
+
+### 02. 现代C++
+
+- *持续整理中……*
+
+### 03. Linux应用与驱动
+
+- *持续整理中……*
+
+### 04. RK3588端侧AI
+
+- *持续整理中……*
+
+### 05. 算法与手撕
+
+- *持续整理中……*
+
+### 06. AI工程与工具链
+
+- [华为码道等闲置 AI 额度接入 Orca：自动切换与防封实战](posts/06_AI%E5%B7%A5%E7%A8%8B%E4%B8%8E%E5%B7%A5%E5%85%B7%E9%93%BE/01_%E5%8D%8E%E4%B8%BA%E7%A0%81%E9%81%93%E7%AD%89%E9%97%B2%E7%BD%AEAI%E9%A2%9D%E5%BA%A6%E6%8E%A5%E5%85%A5Orca%E5%AE%9E%E6%88%98%E4%B8%8E%E9%98%B2%E5%B0%81%E6%8C%87%E5%8D%97.md)（2026-12-20 · [网页版](https://hy-elc.github.io/linux-kernel_learning/posts/06-01/)）
+
+---
+
+## 仓库结构
 
 ```text
-E:\嵌入式Linux学习\blog\
-├── inbox\                     # 当日向 AI 提问记录、报错截图、零碎草稿（按 YYYY-MM-DD.md 归档）
-├── references\                # 高粉嵌入式博主风格参考卡（由「资料调研官」每日 09:00 维护）
-│   └── style_guide.md
-├── posts\                     # 博客正文（按 2027 春招技能树分类）
-│   ├── 01_x86底层内核\
-│   ├── 02_现代C++\
-│   ├── 03_Linux应用与驱动\
-│   ├── 04_RK3588端侧AI\
-│   └── 05_算法与手撕\
-├── assets\                    # 纯白底极简配图（.html 源码 + 2x .png 成品，按专栏对应）
-├── templates\                 # 精简文章模板 & 白底出图模板
-├── tools\                     # 工具脚本（render_png.py / lint_blog.py / sync_site.py）
-├── site\                      # 极简纯白 Astro 静态博客站点（自动同步 posts/ 与 assets/）
-├── .github\workflows\         # GitHub Actions 自动去 AI 味质检与 GitHub Pages 部署流
-├── PUBLISH_GUIDE.md           # 本地校验、GitHub Pages 部署与多平台分发指南
-└── bots\                      # 「博客一线」群内成员分工与监管规范（已写入 .gitignore，不公开）
+├── posts/              # 按专栏归档的 Markdown 技术文章（支持 GitHub 直接带图阅读）
+├── assets/             # 纯白底极简原理图源码（.html）与 2x 超清成品（.png）
+├── site/               # Astro 极简静态博客站点源码
+├── tools/              # 本地去 AI 味校验、站点同步、配图渲染与 README 目录生成脚本
+├── templates/          # 文章模板与纯白底出图模板
+└── .github/workflows/  # GitHub Actions 自动质检与 GitHub Pages 部署流水线
 ```
 
-## 「博客一线」协作流与三大必参信源
+---
 
-每次写稿前，必须综合参考三类信源：**① 当天向 AI 提问的内容**（群内提交或归档至 `inbox\YYYY-MM-DD.md`）、**② `E:\嵌入式Linux学习\` 下的个人学习资料与笔记**、**③ 每日高粉/高赞博客内容与“吸粉原因 + 我们怎么学”总结**（见 [style_guide.md](references/style_guide.md)）。
-
-当前以「博客一线」群聊现有 6 名成员为准（详见 [blog_bots_config.md](bots/blog_bots_config.md)）：
-
-1. **`资料调研官`**：每日 09:00 自动调研高粉/高赞博客，重点提炼“为什么吸引粉丝”与“我们怎么学”并更新 `references/style_guide.md`；写稿前盘点当天 AI 提问与本地学习资料。
-2. **`方案架构师`**：负责专栏/系列文的整体知识架构、复杂技术方案边界拆解与协作流程监管。
-3. **`主笔`**：动笔前核验三源齐备，按风格卡写 **800~1800 字**清晰明了的真人工程笔记，并在文末注明引用信源与借鉴写法。
-4. **`出图师`**：写纯白底极简 HTML/SVG 原理图并渲染 2x PNG，亲自看图质检无折行、不拥挤且与正文一致。
-5. **`视觉与操控专员`**：配合 `出图师` 核对原文参考图例、检查白底图布局可读性与图文一致性。
-6. **`文档维护管家`**：负责 `inbox\` 按日归档、`E:\嵌入式Linux学习\` 与 `blog\` 目录同步、成稿排版/去 AI 味/出处溯源核查，以及仓库说明文档维护。
-
-## 白底高清配图渲染命令
-
-```powershell
-python "E:\嵌入式Linux学习\blog\tools\render_png.py" "<输入.html>" "<输出.png>"
-```
-
-脚本通过 E 盘临时纯 ASCII 目录渲染并自动清理，避免中文路径截图失败，自动裁切底部多余纯白并输出 2x 超清 PNG。
+如果这些实战笔记和原理图对你有帮助，欢迎点个 **Star** 收藏或提 Issue 交流。

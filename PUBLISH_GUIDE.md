@@ -7,11 +7,13 @@
 ## 一、日常发文 4 步闭环
 
 1. **成稿与出图**：按现有流程在 `posts\<专栏>\` 写 Markdown、在 `assets\<专栏>\` 生成 2x 白底 PNG。
-2. **本地一键质检**（也可让 `文档维护管家` 在终审前执行）：
+2. **本地一键质检并刷新 GitHub 仓库首页目录**（也可让 `文档维护管家` 在终审前执行）：
    ```powershell
    python "E:\嵌入式Linux学习\blog\tools\lint_blog.py"
+   python "E:\嵌入式Linux学习\blog\tools\update_readme.py"
    ```
-   - 自动扫描禁用 AI 套话、标题营销词、模板残留注释、日期格式、字数区间，以及文中引用的本地图片是否存在。
+   - `lint_blog.py` 自动扫描禁用 AI 套话、标题营销词、模板残留注释、日期格式、字数区间，以及文中引用的本地图片是否存在；
+   - `update_readme.py` 自动把新文章同步写入仓库首页 `README.md` 目录（同时带 GitHub 直读链接与独立网页版链接）。
 3. **本地预览站点效果**（可选）：
    ```powershell
    cd E:\嵌入式Linux学习\blog\site
@@ -21,7 +23,7 @@
 4. **提交并推送到 GitHub**：
    ```powershell
    cd E:\嵌入式Linux学习\blog
-   git add posts assets
+   git add posts assets README.md
    git commit -m "post: 新增文章标题"
    git push
    ```
